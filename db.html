@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zira Store — Database Setup Guide | Final Year Project</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .guide-container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 40px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+        .step-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 25px;
+        }
+        .step-number {
+            background: #3b82f6;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .sql-box {
+            background: #1e2937;
+            color: #67e8f9;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Consolas', monospace;
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+        .success-box {
+            background: #ecfdf5;
+            border: 2px solid #10b981;
+            color: #065f46;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 25px 0;
+        }
+    </style>
+</head>
+<body>
+
+<header class="navbar">
+    <div class="logo-wrap">
+        <div class="logo-mark">Z</div>
+        <div class="logo-text">
+            <h2>Zira Store</h2>
+            <span>Smart Supermarket Platform</span>
+        </div>
+    </div>
+    <nav class="nav-links">
+        <a href="index.php">Home</a>
+        <a href="#">Project Documentation</a>
+        <a href="#">Database Setup</a>
+    </nav>
+</header>
+
+<div class="guide-container">
+    <h1 style="text-align:center; color:#1e40af; margin-bottom:10px;">Zira Store Database Setup Guide</h1>
+    <p style="text-align:center; font-size:1.1rem; color:#64748b;">
+        Professional Step-by-Step Guide for Final Year Project Implementation
+    </p>
+
+    <div class="step-card">
+        <div class="step-number">1</div>
+        <h3>Open phpMyAdmin</h3>
+        <p>Make sure XAMPP is running, then open your browser and go to:</p>
+        <p style="background:#f1f5f9; padding:12px 16px; border-radius:8px; font-family:monospace;">
+            <strong>http://localhost/phpmyadmin</strong>
+        </p>
+    </div>
+
+    <div class="step-card">
+        <div class="step-number">2</div>
+        <h3>Create the Database</h3>
+        <ol>
+            <li>In phpMyAdmin, look for the left sidebar.</li>
+            <li>Click on <strong>"New"</strong> at the top of the sidebar.</li>
+            <li>Type <strong>zira_store</strong> as the database name.</li>
+            <li>Select <strong>utf8mb4_general_ci</strong> as collation.</li>
+            <li>Click <strong>Create</strong>.</li>
+        </ol>
+    </div>
+
+    <div class="step-card">
+        <div class="step-number">3</div>
+        <h3>Run the SQL Code</h3>
+        <p><strong>After creating the database:</strong></p>
+        
+        <div style="margin:20px 0;">
+            <p><strong>Option A (Recommended):</strong></p>
+            <ol>
+                <li>Select the <strong>zira_store</strong> database from the left sidebar.</li>
+                <li>Click on the <strong>SQL</strong> tab at the top.</li>
+                <li>Copy and paste the full SQL code below into the SQL editor.</li>
+                <li>Click <strong>Go</strong> to execute.</li>
+            </ol>
+        </div>
+
+        <div class="sql-box">
+            <pre><code>-- Zira Store Complete Database Setup
+CREATE TABLE products (
+    product_id INT AUTO_INCREMENT PRIMARY KEY,
+    product_name VARCHAR(255) NOT NULL,
+    description TEXT,
+    price DECIMAL(10,2) NOT NULL,
+    stock_quantity INT NOT NULL DEFAULT 0,
+    image VARCHAR(255) DEFAULT 'default.jpg',
+    category VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    fullname VARCHAR(150) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    phone VARCHAR(20),
+    address TEXT,
+    role ENUM('customer', 'admin') DEFAULT 'customer',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE cart (
+    cart_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
+);
+
+CREATE TABLE orders (
+    order_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    total_amount DECIMAL(10,2) NOT NULL,
+    status ENUM('pending', 'processing', 'completed', 'cancelled') DEFAULT 'pending',
+    payment_method VARCHAR(50),
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    delivery_address TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE order_items (
+    item_id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL,
+    price_at_purchase DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(product_id)
+);
+
+-- Sample Data
+INSERT INTO products (product_name, description, price, stock_quantity, image, category) VALUES
+('Fresh Milk 1L', 'Pure cow milk, pasteurized', 1200.00, 150, 'milk.jpg', 'Dairy'),
+('Golden Rice 5kg', 'Premium long grain rice', 4500.00, 80, 'rice.jpg', 'Grains'),
+('Indomie Noodles Pack', 'Chicken flavor instant noodles', 850.00, 300, 'indomie.jpg', 'Snacks');
+
+INSERT INTO users (fullname, email, password, role) VALUES
+('Admin User', 'admin@zirastore.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');
+</code></pre>
+        </div>
+    </div>
+
+    <div class="success-box">
+        <strong>✅ Database Successfully Created!</strong><br><br>
+        You should now see 5 tables in the <strong>zira_store</strong> database.<br>
+        Default Admin Login:<br>
+        <strong>Email:</strong> admin@zirastore.com<br>
+        <strong>Password:</strong> password
+    </div>
+
+    <div style="text-align:center; margin-top:40px;">
+        <a href="index.php" class="btn btn-primary" style="padding:16px 40px; font-size:1.1rem;">
+            Go Back to Zira Store Homepage
+        </a>
+    </div>
+</div>
+
+<script src="js/script.js"></script>
+</body>
+</html>
