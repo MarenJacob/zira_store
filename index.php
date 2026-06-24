@@ -224,7 +224,7 @@ href="css/style.css">
 
 <section class="features-section">
 
-    <div class="section-header">
+    <div class="section-header" >
         <h2>Why Shop With Us?</h2>
         <p>Everything you need for a modern supermarket experience.</p>
     </div>
