@@ -1,16 +1,9 @@
 <?php
-include("../config/database.php");
-include("../config/session.php");
-include("../config/app.php");
 
-/* Admin Protection */
-if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-    header("Location: ../pages/login.php");
-    exit();
-}
+require_once("auth.php");
+require_once("../config/app.php");
 
-/* Search */
-$search = '';
+$search = "";
 
 if(isset($_GET['search'])){
     $search = trim($_GET['search']);
@@ -19,9 +12,14 @@ if(isset($_GET['search'])){
 $sql = "SELECT * FROM products";
 
 if(!empty($search)){
-    $search_safe = mysqli_real_escape_string($conn,$search);
-    $sql .= " WHERE product_name LIKE '%$search_safe%'
-              OR category LIKE '%$search_safe%'";
+
+    $search_safe =
+    mysqli_real_escape_string($conn,$search);
+
+    $sql .= "
+    WHERE product_name LIKE '%$search_safe%'
+    OR category LIKE '%$search_safe%'
+    ";
 }
 
 $sql .= " ORDER BY product_id DESC";
@@ -136,127 +134,132 @@ $result = mysqli_query($conn,$sql);
 <body>
 
 <?php include("sidebar.php"); ?>
+<div class="admin-main">
 
-<div class="admin-container">
+    <div class="admin-container">
 
-    <div class="admin-header">
+        <div class="admin-header">
 
-        <h1>📦 Product Management</h1>
+            <h1>📦 Product Management</h1>
 
-        <div class="admin-actions">
+            <div class="admin-actions">
 
-            <form method="GET">
-                <input
-                    type="text"
-                    name="search"
-                    class="search-box"
-                    placeholder="Search products..."
-                    value="<?= htmlspecialchars($search) ?>"
-                >
-            </form>
+                <form method="GET">
+                    <input
+                        type="text"
+                        name="search"
+                        class="search-box"
+                        placeholder="Search products..."
+                        value="<?= htmlspecialchars($search) ?>"
+                    >
+                </form>
 
-            <a href="product_form.php" class="btn-add">
-                + Add Product
-            </a>
+                <a href="product_form.php" class="btn-add">
+                    + Add Product
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="table-card">
+
+            <table class="admin-table">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Image</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Sold</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                <?php if(mysqli_num_rows($result) > 0): ?>
+
+                    <?php while($row = mysqli_fetch_assoc($result)): ?>
+
+                    <tr>
+
+                        <td><?= $row['product_id'] ?></td>
+
+                        <td>
+                            <img
+                                src="../images/<?= htmlspecialchars($row['image']) ?>"
+                                class="product-image"
+                            >
+                        </td>
+
+                        <td>
+                            <?= htmlspecialchars($row['product_name']) ?>
+                        </td>
+
+                        <td>
+                            <?= htmlspecialchars($row['category']) ?>
+                        </td>
+
+                        <td>
+                            ₦<?= number_format($row['price'],2) ?>
+                        </td>
+
+                        <td>
+                            <span class="badge">
+                                <?= $row['stock_quantity'] ?>
+                            </span>
+                        </td>
+
+                        <td>
+                            <?php
+                            echo isset($row['total_sold'])
+                                ? $row['total_sold']
+                                : 0;
+                            ?>
+                        </td>
+
+                        <td>
+
+                            <a
+                                href="product_form.php?id=<?= $row['product_id'] ?>"
+                                class="btn-edit">
+                                Edit
+                            </a>
+
+                            <a
+                                href="delete_product.php?id=<?= $row['product_id'] ?>"
+                                class="btn-delete"
+                                onclick="return confirm('Delete this product?')">
+                                Delete
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <?php endwhile; ?>
+
+                <?php else: ?>
+
+                    <tr>
+                        <td colspan="8" style="text-align:center;">
+                            No products found.
+                        </td>
+                    </tr>
+
+                <?php endif; ?>
+
+                </tbody>
+
+            </table>
 
         </div>
 
     </div>
-
-    <div class="table-card">
-
-        <table class="admin-table">
-
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Image</th>
-                    <th>Name</th>
-                    <th>Category</th>
-                    <th>Price</th>
-                    <th>Stock</th>
-                    <th>Sold</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-            <?php if(mysqli_num_rows($result) > 0): ?>
-
-                <?php while($row = mysqli_fetch_assoc($result)): ?>
-
-                <tr>
-
-                    <td><?= $row['product_id'] ?></td>
-
-                    <td>
-                        <img
-                            src="../images/<?= htmlspecialchars($row['image']) ?>"
-                            class="product-image"
-                        >
-                    </td>
-
-                    <td>
-                        <?= htmlspecialchars($row['product_name']) ?>
-                    </td>
-
-                    <td>
-                        <?= htmlspecialchars($row['category']) ?>
-                    </td>
-
-                    <td>
-                        ₦<?= number_format($row['price'],2) ?>
-                    </td>
-
-                    <td>
-                        <span class="badge">
-                            <?= $row['stock_quantity'] ?>
-                        </span>
-                    </td>
-
-                    <td>
-                        <?= $row['total_sold'] ?? 0 ?>
-                    </td>
-
-                    <td>
-
-                        <a
-                            href="product_form.php?id=<?= $row['product_id'] ?>"
-                            class="btn-edit">
-                            Edit
-                        </a>
-
-                        <a
-                            href="delete_product.php?id=<?= $row['product_id'] ?>"
-                            class="btn-delete"
-                            onclick="return confirm('Delete this product?')">
-                            Delete
-                        </a>
-
-                    </td>
-
-                </tr>
-
-                <?php endwhile; ?>
-
-            <?php else: ?>
-
-                <tr>
-                    <td colspan="8" style="text-align:center;">
-                        No products found.
-                    </td>
-                </tr>
-
-            <?php endif; ?>
-
-            </tbody>
-
-        </table>
-
-    </div>
-
 </div>
-
 </body>
 </html>

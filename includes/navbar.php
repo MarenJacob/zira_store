@@ -46,11 +46,11 @@ if (!empty($search)) {
     <!-- NAV LINKS -->
     <nav class="nav-links">
 
-        <a class="<?= $page=='index.php'?'active':'' ?>" href="/zira_store/index.php">Home</a>
+        <a class="<?= $page=='index.php'?'active':'' ?>" href="/index.php">Home</a>
 
-        <a class="<?= $page=='products.php'?'active':'' ?>" href="/zira_store/pages/products.php">Products</a>
+        <a class="<?= $page=='products.php'?'active':'' ?>" href="/pages/products.php">Products</a>
 
-        <a class="<?= $page=='cart.php'?'active':'' ?>" href="/zira_store/pages/cart.php">
+        <a class="<?= $page=='cart.php'?'active':'' ?>" href="/pages/cart.php">
 
 
         
@@ -101,8 +101,8 @@ if (!empty($search)) {
 
         <?php else: ?>
 
-        <a href="/zira_store/pages/login.php">Login</a>
-        <a href="/zira_store/pages/register.php" class="btn btn-primary small-btn">Register</a>
+        <a href="/pages/login.php">Login</a>
+        <a href="/pages/register.php" class="btn btn-primary small-btn">Register</a>
 
         <?php endif; ?>
 

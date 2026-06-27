@@ -1,261 +1,382 @@
 <?php
 
-include("auth.php");
-include("../config/session.php");
+require_once("auth.php");
 
-if(!isset($_SESSION['user_id']) || $_SESSION['role'] != 'admin'){
-    header("Location: ../pages/login.php");
-    exit();
+/*
+|--------------------------------------------------------------------------
+| DASHBOARD COUNTS
+|--------------------------------------------------------------------------
+*/
+
+$products = 0;
+$users = 0;
+$orders = 0;
+$revenue = 0;
+
+/* Products */
+
+$result = mysqli_query(
+    $conn,
+    "SELECT COUNT(*) AS total FROM products"
+);
+
+if ($result) {
+    $row = mysqli_fetch_assoc($result);
+    $products = $row['total'];
 }
 
+/* Users */
 
-// Safety check
-if (!isset($conn)) {
-    die("Database connection failed.");
+$result = mysqli_query(
+    $conn,
+    "SELECT COUNT(*) AS total FROM users"
+);
+
+if ($result) {
+    $row = mysqli_fetch_assoc($result);
+    $users = $row['total'];
 }
 
+/* Orders */
 
-/* COUNTS */
+$result = mysqli_query(
+    $conn,
+    "SELECT COUNT(*) AS total FROM orders"
+);
 
-$products = mysqli_fetch_assoc(
-    mysqli_query($conn,
-        "SELECT COUNT(*) total FROM products")
-)['total'];
+if ($result) {
+    $row = mysqli_fetch_assoc($result);
+    $orders = $row['total'];
+}
 
-$users = mysqli_fetch_assoc(
-    mysqli_query($conn,
-        "SELECT COUNT(*) total FROM users")
-)['total'];
+/* Revenue */
 
-$orders = mysqli_fetch_assoc(
-    mysqli_query($conn,
-        "SELECT COUNT(*) total FROM orders")
-)['total'];
+$result = mysqli_query(
+    $conn,
+    "SELECT SUM(total_amount) AS total FROM orders"
+);
 
-/* REVENUE */
+if ($result) {
+    $row = mysqli_fetch_assoc($result);
 
-$revenue = mysqli_fetch_assoc(
-    mysqli_query($conn,
-        "SELECT SUM(total_amount) total FROM orders")
-)['total'] ?? 0;
+    if (!empty($row['total'])) {
+        $revenue = $row['total'];
+    }
+}
 
-/* LOW STOCK */
+/*
+|--------------------------------------------------------------------------
+| LOW STOCK
+|--------------------------------------------------------------------------
+*/
 
 $low_stock = mysqli_query(
     $conn,
     "SELECT *
      FROM products
-     WHERE stock_quantity <= 10
      ORDER BY stock_quantity ASC
      LIMIT 5"
 );
 
-/* TOP SELLING */
-
-$top_products = mysqli_query(
-    $conn,
-    "SELECT *
-     FROM products
-     ORDER BY total_sold DESC
-     LIMIT 5"
-);
-
-/* RECENT ORDERS */
+/*
+|--------------------------------------------------------------------------
+| RECENT ORDERS
+|--------------------------------------------------------------------------
+*/
 
 $recent_orders = mysqli_query(
     $conn,
-    "SELECT o.*, u.fullname
+    "SELECT
+        o.*,
+        u.fullname
      FROM orders o
-     JOIN users u
+     LEFT JOIN users u
      ON o.user_id = u.user_id
-     ORDER BY order_date DESC
+     ORDER BY o.order_id DESC
      LIMIT 5"
 );
 
-/* RECENT USERS */
+/*
+|--------------------------------------------------------------------------
+| RECENT USERS
+|--------------------------------------------------------------------------
+*/
 
 $recent_users = mysqli_query(
     $conn,
     "SELECT *
      FROM users
-     ORDER BY created_at DESC
+     ORDER BY user_id DESC
      LIMIT 5"
 );
+
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
 
-<title>Admin Dashboard</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Zira Admin Dashboard</title>
 
 <link rel="stylesheet" href="../css/style.css">
+
+<style>
+
+.admin-main{
+    margin-left:270px;
+    padding:30px;
+}
+
+.dashboard-cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+    margin-bottom:30px;
+}
+
+.dashboard-card{
+    background:#fff;
+    border-radius:18px;
+    padding:25px;
+    box-shadow:0 8px 20px rgba(0,0,0,.08);
+}
+
+.dashboard-card h2{
+    margin:0;
+    font-size:32px;
+}
+
+.dashboard-card p{
+    margin-top:10px;
+    color:#666;
+}
+
+.analytics-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+    margin-bottom:30px;
+}
+
+.analytics-card{
+    background:#fff;
+    border-radius:18px;
+    padding:20px;
+    box-shadow:0 8px 20px rgba(0,0,0,.08);
+}
+
+.analytics-card h3{
+    margin-bottom:15px;
+}
+
+.admin-table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+.admin-table th{
+    background:#00d4ff;
+    color:#fff;
+    padding:12px;
+}
+
+.admin-table td{
+    padding:12px;
+    border-bottom:1px solid #eee;
+}
+
+.quick-actions{
+    display:flex;
+    gap:15px;
+    flex-wrap:wrap;
+    margin-top:25px;
+}
+
+@media(max-width:768px){
+
+    .admin-main{
+        margin-left:0;
+        padding:20px;
+    }
+
+    .analytics-grid{
+        grid-template-columns:1fr;
+    }
+
+}
+
+</style>
 
 </head>
 
 <body>
 
-<div class="admin-wrapper">
-
 <?php include("sidebar.php"); ?>
 
-<div class="admin-content">
+<div class="admin-main">
 
-<h1>Dashboard Overview</h1>
+    <h1>📊 Dashboard</h1>
 
-<div class="dashboard-grid">
+    <div class="dashboard-cards">
 
-    <div class="dash-card">
-        <h2><?= $products ?></h2>
-        <p>Total Products</p>
+        <div class="dashboard-card">
+            <h2><?php echo $products; ?></h2>
+            <p>Total Products</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h2><?php echo $users; ?></h2>
+            <p>Total Customers</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h2><?php echo $orders; ?></h2>
+            <p>Total Orders</p>
+        </div>
+
+        <div class="dashboard-card">
+            <h2>₦<?php echo number_format($revenue,2); ?></h2>
+            <p>Total Revenue</p>
+        </div>
+
     </div>
 
-    <div class="dash-card">
-        <h2><?= $users ?></h2>
-        <p>Customers</p>
+    <div class="analytics-grid">
+
+        <div class="analytics-card">
+
+            <h3>📦 Low Stock Products</h3>
+
+            <?php
+
+            if ($low_stock && mysqli_num_rows($low_stock) > 0) {
+
+                while ($product = mysqli_fetch_assoc($low_stock)) {
+
+                    echo "<p><strong>" .
+                    htmlspecialchars($product['product_name']) .
+                    "</strong> — " .
+                    $product['stock_quantity'] .
+                    " remaining</p>";
+                }
+
+            } else {
+
+                echo "<p>No products found.</p>";
+            }
+
+            ?>
+
+        </div>
+
+        <div class="analytics-card">
+
+            <h3>👥 New Customers</h3>
+
+            <?php
+
+            if ($recent_users && mysqli_num_rows($recent_users) > 0) {
+
+                while ($user = mysqli_fetch_assoc($recent_users)) {
+
+                    echo "<p>" .
+                    htmlspecialchars($user['fullname']) .
+                    "</p>";
+                }
+
+            } else {
+
+                echo "<p>No customers yet.</p>";
+            }
+
+            ?>
+
+        </div>
+
     </div>
 
-    <div class="dash-card">
-        <h2><?= $orders ?></h2>
-        <p>Orders</p>
-    </div>
-
-    <div class="dash-card">
-        <h2>₦<?= number_format($revenue,2) ?></h2>
-        <p>Total Revenue</p>
-    </div>
-
-</div>
-
-<div class="analytics-grid">
-
-    <!-- Top Products -->
     <div class="analytics-card">
 
-        <h3>Top Selling Products</h3>
+        <h3>🛒 Recent Orders</h3>
 
-        <?php while($product = mysqli_fetch_assoc($top_products)): ?>
+        <table class="admin-table">
 
-            <p>
-                <?= htmlspecialchars($product['product_name']) ?>
-                (<?= $product['total_sold'] ?> sold)
-            </p>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Total</th>
+                <th>Status</th>
+            </tr>
 
-        <?php endwhile; ?>
+            <?php
+
+            if ($recent_orders && mysqli_num_rows($recent_orders) > 0) {
+
+                while ($order = mysqli_fetch_assoc($recent_orders)) {
+
+                    ?>
+
+                    <tr>
+
+                        <td>
+                            #<?php echo $order['order_id']; ?>
+                        </td>
+
+                        <td>
+                            <?php echo htmlspecialchars($order['fullname']); ?>
+                        </td>
+
+                        <td>
+                            ₦<?php echo number_format($order['total_amount'],2); ?>
+                        </td>
+
+                        <td>
+                            <?php echo ucfirst($order['status']); ?>
+                        </td>
+
+                    </tr>
+
+                    <?php
+                }
+
+            } else {
+
+                ?>
+
+                <tr>
+                    <td colspan="4">
+                        No orders available.
+                    </td>
+                </tr>
+
+                <?php
+            }
+
+            ?>
+
+        </table>
 
     </div>
 
-    <!-- Low Stock -->
+    <div class="quick-actions">
 
-    <div class="analytics-card">
+        <a href="product_form.php" class="btn btn-primary">
+            Add Product
+        </a>
 
-        <h3>Low Stock Alert</h3>
+        <a href="products.php" class="btn btn-secondary">
+            Manage Products
+        </a>
 
-        <?php while($product = mysqli_fetch_assoc($low_stock)): ?>
-
-            <p>
-
-                <?= htmlspecialchars($product['product_name']) ?>
-
-                <strong>
-                <?= $product['stock_quantity'] ?>
-                left
-                </strong>
-
-            </p>
-
-        <?php endwhile; ?>
+        <a href="users.php" class="btn btn-secondary">
+            View Users
+        </a>
 
     </div>
-
-</div>
-
-<div class="analytics-card">
-
-<h3>Recent Orders</h3>
-
-<table class="admin-table">
-
-<tr>
-<th>ID</th>
-<th>Customer</th>
-<th>Total</th>
-<th>Status</th>
-</tr>
-
-<?php while($order = mysqli_fetch_assoc($recent_orders)): ?>
-
-<tr>
-
-<td>#<?= $order['order_id'] ?></td>
-
-<td><?= htmlspecialchars($order['fullname']) ?></td>
-
-<td>
-₦<?= number_format($order['total_amount'],2) ?>
-</td>
-
-<td><?= ucfirst($order['status']) ?></td>
-
-</tr>
-
-<?php endwhile; ?>
-
-</table>
-
-</div>
-
-<div class="analytics-card">
-
-<h3>Newest Customers</h3>
-
-<table class="admin-table">
-
-<tr>
-<th>Name</th>
-<th>Email</th>
-</tr>
-
-<?php while($user = mysqli_fetch_assoc($recent_users)): ?>
-
-<tr>
-
-<td>
-<?= htmlspecialchars($user['fullname']) ?>
-</td>
-
-<td>
-<?= htmlspecialchars($user['email']) ?>
-</td>
-
-</tr>
-
-<?php endwhile; ?>
-
-</table>
-
-</div>
-
-
-
-<div class="quick-actions">
-
-    <a href="add-product.php" class="btn btn-primary">
-        Add Product
-    </a>
-
-    <a href="products.php" class="btn btn-secondary">
-        Manage Products
-    </a>
-
-    <a href="users.php" class="btn btn-secondary">
-        View Users
-    </a>
-
-</div>
-
-</div>
 
 </div>
 

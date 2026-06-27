@@ -1,123 +1,285 @@
 <?php
 
-include("../config/database.php");
-include("../config/session.php");
-include("../config/app.php");
+require_once("auth.php");
 
-if(!isset($_SESSION['user_role']) || $_SESSION['user_role']!='admin'){
-    header("Location: ../pages/login.php");
-    exit();
+/*
+|--------------------------------------------------------------------------
+| TOTAL REVENUE
+|--------------------------------------------------------------------------
+*/
+
+$total_revenue = 0;
+
+$revenue_query = mysqli_query(
+    $conn,
+    "SELECT SUM(total_amount) AS revenue
+     FROM orders
+     WHERE status='completed'"
+);
+
+if ($revenue_query) {
+
+    $revenue_row = mysqli_fetch_assoc($revenue_query);
+
+    if (
+        isset($revenue_row['revenue']) &&
+        !empty($revenue_row['revenue'])
+    ) {
+        $total_revenue = $revenue_row['revenue'];
+    }
 }
 
-$total_revenue = mysqli_fetch_assoc(
-mysqli_query(
-$conn,
-"SELECT SUM(total_amount) revenue
-FROM orders
-WHERE status='completed'"
-)
-);
+/*
+|--------------------------------------------------------------------------
+| TOP PRODUCTS
+|--------------------------------------------------------------------------
+*/
 
 $top_products = mysqli_query(
-$conn,
-"SELECT
-product_name,
-total_sold,
-stock_quantity
-FROM products
-ORDER BY total_sold DESC
-LIMIT 10"
+    $conn,
+    "SELECT
+        product_name,
+        total_sold,
+        stock_quantity
+     FROM products
+     ORDER BY total_sold DESC
+     LIMIT 10"
 );
 
+/*
+|--------------------------------------------------------------------------
+| MONTHLY SALES
+|--------------------------------------------------------------------------
+*/
+
 $monthly_sales = mysqli_query(
-$conn,
-"SELECT
-MONTHNAME(order_date) month,
-SUM(total_amount) revenue
-FROM orders
-GROUP BY MONTH(order_date)"
+    $conn,
+    "SELECT
+        MONTHNAME(order_date) AS month,
+        SUM(total_amount) AS revenue
+     FROM orders
+     GROUP BY MONTH(order_date)
+     ORDER BY MONTH(order_date)"
 );
 
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-<title>Sales Reports</title>
-<link rel="stylesheet" href="../css/style.css">
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Sales Reports | Zira Admin</title>
+
+<link rel="stylesheet"
+href="../css/style.css">
+
 </head>
+
 <body>
 
 <?php include("sidebar.php"); ?>
 
-<div style="margin-left:280px;padding:30px;">
+<div class="admin-content">
 
-<h1>Sales Reports</h1>
+    <div class="page-header">
 
-<div class="product-card" style="padding:20px;margin-bottom:20px;">
+        <h1>📈 Sales Reports</h1>
 
-<h2>
-Total Revenue
-</h2>
+        <p>
+            Revenue analysis and product performance.
+        </p>
 
-<h1>
-₦<?= number_format($total_revenue['revenue'] ?? 0,2) ?>
-</h1>
+    </div>
 
-</div>
+    <div class="dashboard-card">
 
-<h2>Top Selling Products</h2>
+        <h2>Total Revenue</h2>
 
-<table class="cart-table">
+        <h1>
 
-<tr>
-<th>Product</th>
-<th>Units Sold</th>
-<th>Stock Left</th>
-</tr>
+            ₦<?php echo number_format($total_revenue, 2); ?>
 
-<?php while($row=mysqli_fetch_assoc($top_products)): ?>
+        </h1>
 
-<tr>
+    </div>
 
-<td><?= htmlspecialchars($row['product_name']) ?></td>
+    <br>
 
-<td><?= $row['total_sold'] ?></td>
+    <div class="table-card">
 
-<td><?= $row['stock_quantity'] ?></td>
+        <h2>Top Selling Products</h2>
 
-</tr>
+        <table class="admin-table">
 
-<?php endwhile; ?>
+            <thead>
 
-</table>
+                <tr>
 
-<br><br>
+                    <th>Product</th>
+                    <th>Units Sold</th>
+                    <th>Stock Left</th>
 
-<h2>Monthly Revenue</h2>
+                </tr>
 
-<table class="cart-table">
+            </thead>
 
-<tr>
-<th>Month</th>
-<th>Revenue</th>
-</tr>
+            <tbody>
 
-<?php while($month=mysqli_fetch_assoc($monthly_sales)): ?>
+            <?php
 
-<tr>
+            if (
+                $top_products &&
+                mysqli_num_rows($top_products) > 0
+            ) {
 
-<td><?= $month['month'] ?></td>
+                while (
+                    $row = mysqli_fetch_assoc($top_products)
+                ) {
 
-<td>
-₦<?= number_format($month['revenue'],2) ?>
-</td>
+                    ?>
 
-</tr>
+                    <tr>
 
-<?php endwhile; ?>
+                        <td>
+                            <?php
+                            echo htmlspecialchars(
+                                $row['product_name']
+                            );
+                            ?>
+                        </td>
 
-</table>
+                        <td>
+                            <?php
+                            echo $row['total_sold'];
+                            ?>
+                        </td>
+
+                        <td>
+                            <?php
+                            echo $row['stock_quantity'];
+                            ?>
+                        </td>
+
+                    </tr>
+
+                    <?php
+                }
+
+            } else {
+
+                ?>
+
+                <tr>
+
+                    <td colspan="3">
+
+                        No product data available.
+
+                    </td>
+
+                </tr>
+
+                <?php
+            }
+
+            ?>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <br>
+
+    <div class="table-card">
+
+        <h2>Monthly Revenue</h2>
+
+        <table class="admin-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Month</th>
+                    <th>Revenue</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+            <?php
+
+            if (
+                $monthly_sales &&
+                mysqli_num_rows($monthly_sales) > 0
+            ) {
+
+                while (
+                    $month = mysqli_fetch_assoc($monthly_sales)
+                ) {
+
+                    ?>
+
+                    <tr>
+
+                        <td>
+
+                            <?php
+                            echo $month['month'];
+                            ?>
+
+                        </td>
+
+                        <td>
+
+                            ₦<?php
+                            echo number_format(
+                                $month['revenue'],
+                                2
+                            );
+                            ?>
+
+                        </td>
+
+                    </tr>
+
+                    <?php
+                }
+
+            } else {
+
+                ?>
+
+                <tr>
+
+                    <td colspan="2">
+
+                        No sales records found.
+
+                    </td>
+
+                </tr>
+
+                <?php
+            }
+
+            ?>
+
+            </tbody>
+
+        </table>
+
+    </div>
 
 </div>
 

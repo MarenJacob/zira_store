@@ -1,94 +1,213 @@
 <?php
+
 include("../config/app.php");
 include("../config/database.php");
 include("../config/session.php");
-include("../includes/navbar.php");
 
-$page = basename($_SERVER['PHP_SELF']);
+/*
+|--------------------------------------------------------------------------
+| REDIRECT IF ALREADY LOGGED IN
+|--------------------------------------------------------------------------
+*/
 
-if(isset($_GET['registered'])){
-    echo "<div class='success-banner'>Account created successfully. Please login.</div>";
+if (isset($_SESSION['user_id'])) {
+
+    if (
+        isset($_SESSION['role']) &&
+        $_SESSION['role'] === 'admin'
+    ) {
+        header("Location: ../admin/index.php");
+        exit();
+    }
+
+    header("Location: ../index.php");
+    exit();
 }
 
+/*
+|--------------------------------------------------------------------------
+| ALERTS
+|--------------------------------------------------------------------------
+*/
+
+$success = "";
 $error = "";
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if (isset($_GET['registered'])) {
+    $success = "Account created successfully. Please login.";
+}
+
+/*
+|--------------------------------------------------------------------------
+| LOGIN PROCESS
+|--------------------------------------------------------------------------
+*/
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $email = trim($_POST['email']);
     $password = trim($_POST['password']);
 
-    $stmt = $conn->prepare(
-        "SELECT * FROM users WHERE email = ?"
-    );
+    if (empty($email) || empty($password)) {
 
-    $stmt->bind_param("s", $email);
+        $error = "Please enter your email and password.";
 
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-    if ($result->num_rows === 1) {
-
-        $user = $result->fetch_assoc();
-
-        if (password_verify($password, $user['password'])) {
-
-    $_SESSION['user_id'] = $user['user_id'];
-    $_SESSION['user_name'] = $user['fullname'];
-    $_SESSION['fullname'] = $user['fullname'];
-    $_SESSION['role'] = $user['role'];
-
-    if ($user['role'] === 'admin') {
-        header("Location: ../admin/index.php");
-    } else {
-        header("Location: ../index.php");
-    }
-
-    exit();
-}
-
-        $error = "Incorrect password.";
     } else {
 
-        $error = "Account not found.";
+        $stmt = $conn->prepare(
+            "SELECT * FROM users WHERE email = ? LIMIT 1"
+        );
+
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+
+        if ($result->num_rows === 1) {
+
+            $user = $result->fetch_assoc();
+
+            if (
+                password_verify(
+                    $password,
+                    $user['password']
+                )
+            ) {
+
+                session_regenerate_id(true);
+
+                $_SESSION['user_id'] = $user['user_id'];
+                $_SESSION['user_name'] = $user['fullname'];
+
+                /*
+                |--------------------------------------------------------------------------
+                | STANDARDIZED ROLE SYSTEM
+                |--------------------------------------------------------------------------
+                */
+
+                $_SESSION['role'] = $user['role'];
+                $_SESSION['user_role'] = $user['role'];
+
+                /*
+                |--------------------------------------------------------------------------
+                | REDIRECT
+                |--------------------------------------------------------------------------
+                */
+
+                if ($user['role'] === 'admin') {
+
+                    header("Location: ../admin/index.php");
+                    exit();
+
+                } else {
+
+                    header("Location: ../index.php");
+                    exit();
+                }
+
+            } else {
+
+                $error = "Incorrect password.";
+            }
+
+        } else {
+
+            $error = "Account not found.";
+        }
+
+        $stmt->close();
     }
 }
 
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-    <title>Login | Zira Store</title>
-    <link rel="stylesheet" href="../css/style.css">
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Login | Zira Store</title>
+
+<link rel="stylesheet"
+href="../css/style.css">
+
 </head>
 
 <body class="auth-page">
 
+<?php include("../includes/navbar.php"); ?>
 
-<div class="auth-container">
+<div class="auth-wrapper">
 
-    <div class="auth-card">
+    <div class="auth-card glass-card fade-up">
 
-        <h2>Login</h2>
+        <div class="auth-header">
 
-        <?php if($error): ?>
-            <div class="error-banner"><?= $error ?></div>
+            <h1>Welcome Back</h1>
+
+            <p>
+
+                Login to continue shopping at
+                Zira Store
+
+            </p>
+
+        </div>
+
+        <?php if (!empty($success)): ?>
+
+            <div class="success-banner">
+
+                <?= htmlspecialchars($success) ?>
+
+            </div>
+
         <?php endif; ?>
 
-        <form method="POST">
+        <?php if (!empty($error)): ?>
 
-            <input type="email"
-                   name="email"
-                   placeholder="Email Address"
-                   required>
+            <div class="error-banner">
 
-            <input type="password"
-                   name="password"
-                   placeholder="Password"
-                   required>
+                <?= htmlspecialchars($error) ?>
 
-            <button class="btn btn-primary full-width">
+            </div>
+
+        <?php endif; ?>
+
+        <form method="POST" autocomplete="off">
+
+            <div class="form-group">
+
+                <label>Email Address</label>
+
+                <input
+                    type="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Password</label>
+
+                <input
+                    type="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required>
+
+            </div>
+
+            <button
+                type="submit"
+                class="btn btn-primary full-width">
 
                 Login
 
@@ -96,17 +215,28 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         </form>
 
-        <p style="margin-top:20px;">
-            Don't have an account?
+        <div class="auth-footer">
 
-            <a href="register.php">
-                Register Here
-            </a>
-        </p>
+            <p>
+
+                Don't have an account?
+
+                <a href="register.php">
+
+                    Create One
+
+                </a>
+
+            </p>
+
+        </div>
 
     </div>
 
 </div>
 
+<script src="../js/script.js"></script>
+
 </body>
+
 </html>

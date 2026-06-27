@@ -1,69 +1,146 @@
 <?php
-include("../config/database.php");
-include("../config/session.php");
-include("../config/app.php");
 
-if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] != 'admin'){
-    header("Location: ../pages/login.php");
-    exit();
-}
+require_once("auth.php");
+
+/*
+|--------------------------------------------------------------------------
+| FETCH USERS
+|--------------------------------------------------------------------------
+*/
 
 $users = mysqli_query(
-$conn,
-"SELECT * FROM users ORDER BY user_id DESC"
+    $conn,
+    "SELECT * FROM users ORDER BY user_id DESC"
 );
+
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-<title>Manage Users</title>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>User Management | Zira Admin</title>
+
 <link rel="stylesheet" href="../css/style.css">
+
 </head>
+
 <body>
 
 <?php include("sidebar.php"); ?>
 
-<div style="margin-left:280px;padding:30px;">
+<div class="admin-main">
 
-<h1>User Management</h1>
+    <div class="page-header">
 
-<table class="cart-table">
+        <h1>👥 User Management</h1>
 
-<tr>
-<th>ID</th>
-<th>Name</th>
-<th>Email</th>
-<th>Phone</th>
-<th>Role</th>
-<th>Status</th>
-</tr>
+        <p>
+            View all registered customers and administrators.
+        </p>
 
-<?php while($user=mysqli_fetch_assoc($users)): ?>
+    </div>
 
-<tr>
+    <div class="table-card">
 
-<td><?= $user['user_id'] ?></td>
+        <table class="admin-table">
 
-<td><?= htmlspecialchars($user['fullname']) ?></td>
+            <thead>
 
-<td><?= htmlspecialchars($user['email']) ?></td>
+                <tr>
 
-<td><?= htmlspecialchars($user['phone']) ?></td>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Status</th>
 
-<td><?= ucfirst($user['role']) ?></td>
+                </tr>
 
-<td>
-<?= ucfirst($user['account_status'] ?? 'active') ?>
-</td>
+            </thead>
 
-</tr>
+            <tbody>
 
-<?php endwhile; ?>
+            <?php
 
-</table>
+            if ($users && mysqli_num_rows($users) > 0) {
+
+                while ($user = mysqli_fetch_assoc($users)) {
+
+                    $status = "Active";
+
+                    if (
+                        isset($user['account_status']) &&
+                        !empty($user['account_status'])
+                    ) {
+                        $status = ucfirst($user['account_status']);
+                    }
+
+                    ?>
+
+                    <tr>
+
+                        <td>
+                            <?php echo $user['user_id']; ?>
+                        </td>
+
+                        <td>
+                            <?php echo htmlspecialchars($user['fullname']); ?>
+                        </td>
+
+                        <td>
+                            <?php echo htmlspecialchars($user['email']); ?>
+                        </td>
+
+                        <td>
+                            <?php echo htmlspecialchars($user['phone']); ?>
+                        </td>
+
+                        <td>
+                            <?php echo ucfirst($user['role']); ?>
+                        </td>
+
+                        <td>
+                            <?php echo $status; ?>
+                        </td>
+
+                    </tr>
+
+                    <?php
+                }
+
+            } else {
+
+                ?>
+
+                <tr>
+
+                    <td colspan="6">
+
+                        No users found.
+
+                    </td>
+
+                </tr>
+
+                <?php
+            }
+
+            ?>
+
+            </tbody>
+
+        </table>
+
+    </div>
 
 </div>
 
 </body>
+
 </html>
